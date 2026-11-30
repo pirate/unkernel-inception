@@ -47,11 +47,9 @@
     next.searchParams.set('gl', '0');
     // This server serves /dev/wda directly; no copy of the image is put inside
     // itself. Loopback remains available with Unkernel's network device disabled.
-    // Compile guest WebAssembly directly to optimized code: baseline code is
-    // quick to compile, but its extra instructions are paid at every VM level.
     const script = [
       'sudo -n /usr/bin/python3 /opt/unkernel/server.py > /tmp/unkernel-http.log 2>&1 &',
-      'exec dbus-run-session -- chromium --start-maximized --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-background-timer-throttling --disable-renderer-backgrounding --js-flags=--no-liftoff --disable-dev-shm-usage --password-store=basic --disable-features=OptimizationGuideOnDeviceModel,MediaRouter --window-size=1100,800 ' + (level > 1 ? '--disable-gpu ' : '') + (query.get('debug') === '1' ? '--remote-debugging-port=9222 ' : '') + quote(next.href),
+      'exec dbus-run-session -- chromium --start-maximized --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-background-timer-throttling --disable-renderer-backgrounding --disable-dev-shm-usage --password-store=basic --disable-features=OptimizationGuideOnDeviceModel,MediaRouter --window-size=1100,800 ' + (level > 1 ? '--disable-gpu ' : '') + (query.get('debug') === '1' ? '--remote-debugging-port=9222 ' : '') + quote(next.href),
     ].join('\n');
     row.status = 'Starting Chromium'; publish();
     terminal = await window.KW.windows.open({ name: 'Chromium', file: '/bin/sh', args: ['-lc', script] });
