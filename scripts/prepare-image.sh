@@ -11,6 +11,9 @@ if [ ! -x /rootfs/usr/bin/chromium ]; then
     chroot /rootfs apt-get update -qq
     chroot /rootfs apt-get install -y --no-install-recommends chromium libegl1 libegl-mesa0 libva2 libva-drm2 fonts-liberation dbus-daemon python3
 fi
+# This directory is generated entirely from dist; clear old wrappers and hashed
+# assets so they cannot survive an update inside a nested guest.
+rm -rf /rootfs/opt/unkernel/site
 mkdir -p /rootfs/opt/unkernel/site
 cp /work/server.py /rootfs/opt/unkernel/server.py
 # The disk is served from /dev/wda. Copying it into itself would make every

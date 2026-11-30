@@ -2,11 +2,15 @@
 (() => {
   const query = new URLSearchParams(location.search);
   const level = Number(query.get('level')) || 1;
-  const depth = Number(query.get('depth')) || 1;
-  const memory = Number(query.get('memory')) || 2048;
+  const depth = Number(query.get('depth')) || 3;
+  const memory = Number(query.get('mem')) || 4096;
   const row = { level, memory, status: 'Booting', bootMs: null, detail: '' };
   let descendants = [], vm, terminal, launched = false;
-  const publish = () => parent.postMessage({ type: 'unkernel-status', rows: [row, ...descendants] }, location.origin);
+  // Keep diagnostics in the guest for its parent to read, without adding any
+  // wrapper UI or an iframe outside the actual Linux desktop.
+  const publish = () => fetch('/status', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([row, ...descendants]),
+  }).catch(() => {});
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const quote = value => "'" + String(value).replaceAll("'", "'\\''") + "'";
   async function main() {
@@ -24,19 +28,18 @@
     row.status = 'Linux booted';
     publish();
     if (level >= depth) { row.status = 'Depth reached'; publish(); return; }
-    const nextMemory = Math.max(256, Math.floor(memory * Number(query.get('ratio') || 50) / 100 / 64) * 64);
+    const nextMemory = Math.max(256, Math.floor(row.memory * Number(query.get('ratio') || 50) / 100 / 64) * 64);
     // The guest has IPv4 loopback but no IPv6 sockets. An explicit IPv4 URL
     // avoids Chromium trying ::1 and logging a failed socket for every asset.
     const next = new URL('http://127.0.0.1:8080/');
     for (const key of ['depth', 'ratio', 'cpus']) next.searchParams.set(key, query.get(key));
     next.searchParams.set('level', String(level + 1));
-    next.searchParams.set('memory', String(nextMemory));
-    next.searchParams.set('autostart', '1');
+    next.searchParams.set('mem', String(nextMemory));
     // This server serves /dev/wda directly; no copy of the image is put inside
     // itself. Loopback remains available with Unkernel's network device disabled.
     const script = [
       'sudo -n /usr/bin/python3 /opt/unkernel/server.py > /tmp/unkernel-http.log 2>&1 &',
-      'exec dbus-run-session -- chromium --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-dev-shm-usage --password-store=basic --window-size=1100,800 ' + quote(next.href),
+      'exec dbus-run-session -- chromium --start-maximized --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-dev-shm-usage --password-store=basic --window-size=1100,800 ' + quote(next.href),
     ].join('\n');
     row.status = 'Starting Chromium'; publish();
     terminal = await window.KW.windows.open({ name: 'Chromium', file: '/bin/sh', args: ['-lc', script] });

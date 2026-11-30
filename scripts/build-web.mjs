@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile, access, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -46,8 +46,12 @@ await mkdir(path.join(root, 'dist/kernel'), { recursive: true });
 await cp(path.join(source, 'web/.output/public'), path.join(root, 'dist'), { recursive: true });
 // Render Nitro's static template once so the guest needs only a tiny HTTP server.
 const { default: render } = await import(path.join(source, 'web/.output/server/_chunks/renderer-template.mjs'));
-const html = render({ req: new Request('http://localhost/') }).body;
-await writeFile(path.join(root, 'dist/desktop.html'), html.replace('</head>', '<script src="/bridge.js" defer></script></head>'));
+const html = render({ req: new Request('http://localhost/') }).body
+  .replace('<head>', '<head><script src="/defaults.js"></script>')
+  .replace('</head>', '<script src="/bridge.js" defer></script></head>');
+await writeFile(path.join(root, 'dist/index.html'), html);
+// Remove the previous wrapper assets from existing builds as well as new ones.
+for (const file of ['desktop.html', 'app.js', 'style.css']) await rm(path.join(root, 'dist', file), { force: true });
 await cp(path.join(root, 'public'), path.join(root, 'dist'), { recursive: true });
 const manifest = await (await fetch(base + 'page.json')).json();
 await writeFile(path.join(root, 'build/page.json'), JSON.stringify(manifest, null, 2));

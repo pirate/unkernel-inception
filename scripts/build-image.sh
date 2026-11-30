@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 assert hashlib.sha256(Path('build/debian-base.erofs').read_bytes()).hexdigest() == '3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450'
 PY
-test -f dist/desktop.html
+test -f dist/index.html
 # Keep the prepared root in a disposable build container so UI iterations only
 # repack the image, rather than reinstalling Chromium for each CSS adjustment.
 if ! docker inspect unkernel-build >/dev/null 2>&1; then
