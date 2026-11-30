@@ -52,9 +52,11 @@
       '--disable-dev-shm-usage', '--password-store=basic',
       '--disable-features=OptimizationGuideOnDeviceModel,MediaRouter', '--window-size=1100,800',
     ];
-    // Software rendering avoids another layer of guest GL translation. Keep
-    // Chromium's normal process model: single-process startup exited in testing.
-    if (level > 1) flags.push('--disable-gpu');
+    // Chromium's children kill themselves if their browser connection takes
+    // more than 15 seconds. Nested emulation exceeds that during healthy startup;
+    // allow ten minutes and prevent the GPU watchdog from killing slow draws.
+    // Keep the normal process model and avoid another layer of GL translation.
+    if (level > 1) flags.push('--disable-gpu', '--ipc-connection-timeout=600', '--disable-gpu-watchdog');
     if (query.get('debug') === '1') flags.push('--remote-debugging-port=9222');
     // The terminal UI's 10-second OPEN handshake expires under nested emulation.
     // Use the command API's explicit timeout and detach the long-lived processes
