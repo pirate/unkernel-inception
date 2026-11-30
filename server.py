@@ -12,6 +12,10 @@ from pathlib import Path
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Recursive disk reads reuse connections and worker threads instead of paying
+    # for a new TCP connection and Python thread inside every emulation level.
+    protocol_version = "HTTP/1.1"
+
     def end_headers(self):
         self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
         self.send_header('Cross-Origin-Embedder-Policy', 'require-corp')
