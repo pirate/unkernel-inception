@@ -1,0 +1,10 @@
+{
+  "name": "unkernel-recursion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "build:image": "bash scripts/build-image.sh",
+    "start": "python3 server.py --directory dist --image dist/debian.erofs --port 8080"
+  }
+}
