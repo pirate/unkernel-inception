@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+  <title id="title">unkernel-inception</title>
+  <desc id="desc">A diagram of real Chromium browsers and Unkernel Linux virtual machines nested inside one another.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0c1022"/><stop offset="1" stop-color="#180f2c"/></linearGradient>
+    <linearGradient id="line" x2="1"><stop stop-color="#6ee7f9"/><stop offset="1" stop-color="#c4a1ff"/></linearGradient>
+  </defs>
+  <rect width="1000" height="510" rx="24" fill="url(#bg)"/>
+  <g fill="none" stroke="#c4a1ff" opacity=".08"><circle cx="880" cy="400" r="290"/><circle cx="880" cy="400" r="220"/><circle cx="880" cy="400" r="150"/></g>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
+    <text x="46" y="51" font-size="14" letter-spacing="3" fill="#a1a7c1">BROWSERS ALL THE WAY DOWN</text>
+    <g stroke="url(#line)" stroke-width="1.3">
+      <rect x="46" y="78" width="908" height="384" rx="13" fill="#11172a"/>
+      <rect x="88" y="139" width="824" height="294" rx="11" fill="#151b32"/>
+      <rect x="130" y="200" width="740" height="204" rx="11" fill="#1b213c"/>
+      <rect x="172" y="261" width="656" height="114" rx="11" fill="#252b49"/>
+    </g>
+    <g fill="#6ee7f9"><circle cx="68" cy="104" r="4"/><circle cx="110" cy="165" r="4"/><circle cx="152" cy="226" r="4"/><circle cx="194" cy="287" r="4"/></g>
+    <g fill="#e8eaff" font-size="17">
+      <text x="84" y="110">Your browser</text>
+      <text x="126" y="171">Unkernel / Debian → Chromium</text>
+      <text x="168" y="232">Unkernel / Debian → Chromium</text>
+      <text x="210" y="293">Unkernel / Debian → Chromium</text>
+    </g>
+    <text x="500" y="346" text-anchor="middle" font-size="36" fill="#c4a1ff">⋯</text>
+    <text x="500" y="491" text-anchor="middle" font-size="13" fill="#929bb8">ONE IMAGE · REAL VMS · LOCALHOST INSIDE LOCALHOST</text>
+  </g>
+</svg>

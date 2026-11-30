@@ -39,6 +39,14 @@ for (const [file, before, after] of [
   if (!original.includes(before)) throw Error(`Upstream watchdog changed: ${file}`);
   await writeFile(path.join(source, file), original.replace(before, after));
 }
+// A rebuilt EROFS image has no upstream distro header or prefetch hints.
+// Stream it once: nested Chromium otherwise pays emulated HTTP overhead for
+// hundreds of small random reads while loading its executable and libraries.
+let block = execFileSync('git', ['show', 'HEAD:js/core/block.ts'], { cwd: source, encoding: 'utf8' });
+const httpOptions = 'strict = false, prefetch, background, log }: HttpBaseOptions = {})';
+if (!block.includes(httpOptions)) throw Error('Upstream HTTP disk options changed');
+block = block.replace(httpOptions, 'strict = false, prefetch = Number.MAX_SAFE_INTEGER, background, log }: HttpBaseOptions = {})');
+await writeFile(path.join(source, 'js/core/block.ts'), block);
 // Keep the preview worker under the project path, and preserve the isolation worker.
 let sw = execFileSync('git', ['show', 'HEAD:web/src/sw.ts'], { cwd: source, encoding: 'utf8' });
 sw = sw.replace('const SW_URL = "/vm-sw.js";', 'const SW_URL = new URL("./vm-sw.js", location.href).href;')
