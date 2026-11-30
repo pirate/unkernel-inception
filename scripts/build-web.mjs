@@ -20,9 +20,10 @@ if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' }
 // Keep the upstream desktop and compositor together. Only asset resolution changes:
 // localhost inside each guest must load that guest's copy, never an external mirror.
 let vite = execFileSync('git', ['show', 'HEAD:web/vite.config.ts'], { cwd: source, encoding: 'utf8' });
-vite = vite.replace('`new URL(${JSON.stringify(u)})`', '`new URL(${JSON.stringify("/kernel/" + new URL(u).pathname.split("/").pop())}, globalThis.location.href)`');
+vite = vite.replace('`new URL(${JSON.stringify(u)})`', '`new URL(${JSON.stringify("./kernel/" + new URL(u).pathname.split("/").pop())}, globalThis.location.href)`');
 vite = vite.replace('const distros = images.map(({ name, url, size, imageId }) => ({ name, url, size, ...(imageId ? { imageId } : {}) }));',
-  'const distros = [{ name: "debian", url: "/debian.erofs", size: 0 }];');
+  'const distros = [{ name: "debian", url: "./debian.erofs", size: 0 }];');
+vite = vite.replace('export default defineConfig({', 'export default defineConfig({ base: "./",');
 await writeFile(path.join(source, 'web/vite.config.ts'), vite);
 let desktop = execFileSync('git', ['show', 'HEAD:web/src/desktop.ts'], { cwd: source, encoding: 'utf8' });
 desktop = desktop.replace('DEFAULT_PREFS: Prefs = { wallpaper: { kind: "random" }', 'DEFAULT_PREFS: Prefs = { wallpaper: { kind: "default" }')
@@ -38,6 +39,12 @@ for (const [file, before, after] of [
   if (!original.includes(before)) throw Error(`Upstream watchdog changed: ${file}`);
   await writeFile(path.join(source, file), original.replace(before, after));
 }
+// Keep the preview worker under the project path, and preserve the isolation worker.
+let sw = execFileSync('git', ['show', 'HEAD:web/src/sw.ts'], { cwd: source, encoding: 'utf8' });
+sw = sw.replace('const SW_URL = "/vm-sw.js";', 'const SW_URL = new URL("./vm-sw.js", location.href).href;')
+  .replace('const SCOPE = "/vm/";', 'const SCOPE = new URL("./vm/", location.href).pathname;')
+  .replace('if (old && new URL(old.scope).pathname === "/")', 'if (old && old.active?.scriptURL.endsWith("/vm-sw.js") && new URL(old.scope).pathname === "/")');
+await writeFile(path.join(source, 'web/src/sw.ts'), sw);
 try { await access(path.join(source, 'web/node_modules/vite')); } catch {
   run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], path.join(source, 'web'));
 }
@@ -47,8 +54,9 @@ await cp(path.join(source, 'web/.output/public'), path.join(root, 'dist'), { rec
 // Render Nitro's static template once so the guest needs only a tiny HTTP server.
 const { default: render } = await import(path.join(source, 'web/.output/server/_chunks/renderer-template.mjs'));
 const html = render({ req: new Request('http://localhost/') }).body
-  .replace('<head>', '<head><script src="/defaults.js"></script>')
-  .replace('</head>', '<script src="/bridge.js" defer></script></head>');
+  .replace('<head>', '<head><script src="./coi-serviceworker.js"></script><script src="./defaults.js"></script>')
+  .replaceAll('href="/', 'href="./')
+  .replace('</head>', '<script src="./bridge.js" defer></script></head>');
 await writeFile(path.join(root, 'dist/index.html'), html);
 // Remove the previous wrapper assets from existing builds as well as new ones.
 for (const file of ['desktop.html', 'app.js', 'style.css']) await rm(path.join(root, 'dist', file), { force: true });

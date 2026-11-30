@@ -8,9 +8,13 @@
   let descendants = [], vm, terminal, launched = false;
   // Keep diagnostics in the guest for its parent to read, without adding any
   // wrapper UI or an iframe outside the actual Linux desktop.
-  const publish = () => fetch('/status', { method: 'POST',
+  const publish = () => {
+    window.unkernelStatus = [row, ...descendants];
+    if (level === 1) return;
+    return fetch('/status', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([row, ...descendants]),
   }).catch(() => {});
+  };
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const quote = value => "'" + String(value).replaceAll("'", "'\\''") + "'";
   async function main() {
@@ -32,14 +36,18 @@
     // The guest has IPv4 loopback but no IPv6 sockets. An explicit IPv4 URL
     // avoids Chromium trying ::1 and logging a failed socket for every asset.
     const next = new URL('http://127.0.0.1:8080/');
-    for (const key of ['depth', 'ratio', 'cpus']) next.searchParams.set(key, query.get(key));
+    for (const key of ['depth', 'ratio', 'debug']) next.searchParams.set(key, query.get(key));
     next.searchParams.set('level', String(level + 1));
     next.searchParams.set('mem', String(nextMemory));
+    // Emulated SMP spins while competing for the same parent CPU. One CPU and
+    // software compositing avoid multiplying that cost through nested GL bridges.
+    next.searchParams.set('cpus', '1');
+    next.searchParams.set('gl', '0');
     // This server serves /dev/wda directly; no copy of the image is put inside
     // itself. Loopback remains available with Unkernel's network device disabled.
     const script = [
       'sudo -n /usr/bin/python3 /opt/unkernel/server.py > /tmp/unkernel-http.log 2>&1 &',
-      'exec dbus-run-session -- chromium --start-maximized --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-dev-shm-usage --password-store=basic --window-size=1100,800 ' + quote(next.href),
+      'exec dbus-run-session -- chromium --start-maximized --no-first-run --no-default-browser-check --disable-background-networking --disable-component-update --disable-sync --disable-dev-shm-usage --password-store=basic --disable-features=OptimizationGuideOnDeviceModel,MediaRouter --window-size=1100,800 ' + (level > 1 ? '--disable-gpu ' : '') + (query.get('debug') === '1' ? '--remote-debugging-port=9222 ' : '') + quote(next.href),
     ].join('\n');
     row.status = 'Starting Chromium'; publish();
     terminal = await window.KW.windows.open({ name: 'Chromium', file: '/bin/sh', args: ['-lc', script] });
@@ -52,6 +60,11 @@
       try {
         state = await vm.exec('/bin/sh', ['-c', 'cat /tmp/unkernel-status.json 2>/dev/null || echo "[]"'], { timeout: 30000 });
         row.detail = '';
+        if (query.get('debug') === '1') {
+          const diagnostics = await vm.exec('/bin/sh', ['-c', 'ps -eo pid,stat,pcpu,rss,args | grep -E "chromium|python"; dmesg | tail -8'], { timeout: 30000 });
+          row.processes = diagnostics.stdout;
+          row.terminal = window.KW.windows.text(terminal.n).slice(-6000);
+        }
       } catch (error) {
         // A slow telemetry request is not proof that the emulated browser died.
         // Keep retrying sequentially while the user can stop the outer context.
