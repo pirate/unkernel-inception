@@ -16,7 +16,7 @@
       <form id="controls">
         <label>Linux levels<input id="depth" type="number" min="1" max="32" value="3" required></label>
         <label>First VM memory <span>MiB</span><input id="memory" type="number" min="256" max="4096" step="64" value="4096" required></label>
-        <label>Memory per next level <span>%</span><input id="ratio" type="number" min="10" max="100" value="50" required></label>
+        <label>Next level memory <span>%</span><input id="ratio" type="number" min="10" max="100" value="50" required></label>
         <label>CPUs per VM<select id="cpus"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option><option value="8">8</option></select></label>
         <button id="start" class="primary">Start</button><button id="stop" type="button" disabled>Stop all</button>
       </form>

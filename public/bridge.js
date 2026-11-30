@@ -17,7 +17,7 @@
       await sleep(250);
     }
     vm = await window.KW.ready();
-    const ready = await vm.exec('/bin/sh', ['-c', 'test -x /usr/bin/chromium && test -r /opt/unkernel/server.py'], { timeout: 30000 });
+    const ready = await vm.exec('/bin/sh', ['-c', 'test -x /usr/bin/chromium && test -r /opt/unkernel/server.py'], { timeout: 300000 });
     if (ready.exitCode !== 0) throw Error('The Debian image did not start with Chromium installed');
     row.bootMs = performance.now();
     row.memory = vm.memoryMiB;
@@ -25,7 +25,9 @@
     publish();
     if (level >= depth) { row.status = 'Depth reached'; publish(); return; }
     const nextMemory = Math.max(256, Math.floor(memory * Number(query.get('ratio') || 50) / 100 / 64) * 64);
-    const next = new URL('http://localhost:8080/');
+    // The guest has IPv4 loopback but no IPv6 sockets. An explicit IPv4 URL
+    // avoids Chromium trying ::1 and logging a failed socket for every asset.
+    const next = new URL('http://127.0.0.1:8080/');
     for (const key of ['depth', 'ratio', 'cpus']) next.searchParams.set(key, query.get(key));
     next.searchParams.set('level', String(level + 1));
     next.searchParams.set('memory', String(nextMemory));
@@ -43,7 +45,17 @@
     // requests would turn monitoring itself into a growing workload.
     while (launched) {
       await sleep(5000);
-      const state = await vm.exec('/bin/sh', ['-c', 'cat /tmp/unkernel-status.json 2>/dev/null || echo "[]"'], { timeout: 30000 });
+      let state;
+      try {
+        state = await vm.exec('/bin/sh', ['-c', 'cat /tmp/unkernel-status.json 2>/dev/null || echo "[]"'], { timeout: 30000 });
+        row.detail = '';
+      } catch (error) {
+        // A slow telemetry request is not proof that the emulated browser died.
+        // Keep retrying sequentially while the user can stop the outer context.
+        row.detail = 'Waiting for guest response';
+        publish();
+        continue;
+      }
       try { descendants = JSON.parse(state.stdout); } catch {}
       const windows = window.KW.wayland?.windows() ?? [];
       if (descendants.length) row.status = 'Chromium running';
